@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stock Dashboard AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --surface2: #1a1a26;
+      --border: rgba(255,255,255,0.07);
+      --border2: rgba(255,255,255,0.14);
+      --accent: #7c6dff;
+      --accent2: #00d4aa;
+      --danger: #ff5e5e;
+      --text: #f0eff8;
+      --muted: #7a7990;
+      --font-head: 'Syne', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      min-height: 100vh;
+      padding: 0;
+    }
+
+    /* === HEADER === */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 32px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .logo {
+      font-family: var(--font-head);
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: -0.5px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent2); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.3)} }
+    .search-wrap { display: flex; gap: 8px; flex: 1; max-width: 380px; }
+    .search-wrap input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border2);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .search-wrap input:focus { border-color: var(--accent); }
+    .search-wrap input::placeholder { color: var(--muted); }
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .btn:hover { opacity: 0.88; }
+    .btn:active { transform: scale(0.97); }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border2);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-ghost.active, .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* === LAYOUT === */
+    main { max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
+
+    /* === METRICS === */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+    .metric-card:hover { border-color: var(--border2); }
+    .metric-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--accent);
+      opacity: 0.5;
+    }
+    .metric-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 10px; }
+    .metric-value { font-family: var(--font-head); font-size: 26px; font-weight: 800; color: var(--text); line-height: 1; }
+    .metric-sub { font-size: 12px; margin-top: 6px; }
+    .up { color: var(--accent2); }
+    .down { color: var(--danger); }
+
+    /* === CHART === */
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      margin-bottom: 28px;
+    }
+    .chart-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+    .stock-title { font-family: var(--font-head); font-size: 18px; font-weight: 600; }
+    .range-row { display: flex; gap: 6px; }
+    .chart-canvas-wrap { position: relative; height: 260px; }
+
+    /* === AI === */
+    .ai-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      margin-bottom: 28px;
+    }
+    .ai-heading {
+      font-family: var(--font-head);
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ai-badge {
+      font-size: 10px;
+      background: rgba(124,109,255,0.15);
+      color: var(--accent);
+      padding: 3px 8px;
+      border-radius: 20px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .ai-input-row { display: flex; gap: 8px; }
+    .ai-input-row input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border2);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .ai-input-row input:focus { border-color: var(--accent); }
+    .ai-input-row input::placeholder { color: var(--muted); }
+    .ai-response {
+      margin-top: 16px;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.8;
+      min-height: 48px;
+      padding: 14px;
+      background: var(--bg);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      white-space: pre-wrap;
+    }
+    .ai-response.thinking { color: var(--accent); animation: blink 1s infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    /* === WATCHLIST === */
+    .watchlist-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .watchlist-head {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+    }
+    .watchlist-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .watchlist-row:last-child { border-bottom: none; }
+    .watchlist-row:hover { background: var(--surface2); }
+    .ticker-tag {
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(124,109,255,0.12);
+      color: var(--accent);
+      padding: 3px 8px;
+      border-radius: 6px;
+      display: inline-block;
+      margin-bottom: 4px;
+    }
+    .sname { font-size: 13px; color: var(--muted); }
+    .price-cell { font-family: var(--font-head); font-size: 15px; font-weight: 600; }
+    .badge-up {
+      font-size: 12px;
+      background: rgba(0,212,170,0.1);
+      color: var(--accent2);
+      padding: 4px 10px;
+      border-radius: 20px;
+      display: inline-block;
+    }
+    .badge-down {
+      font-size: 12px;
+      background: rgba(255,94,94,0.1);
+      color: var(--danger);
+      padding: 4px 10px;
+      border-radius: 20px;
+      display: inline-block;
+    }
+    .vol-cell { font-size: 13px; color: var(--muted); }
+
+    /* === DISCLAIMER === */
+    .disclaimer {
+      margin-top: 32px;
+      padding: 14px 20px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.7;
+    }
+
+    @media(max-width:600px) {
+      header { padding: 16px; }
+      main { padding: 20px 16px; }
+      .watchlist-head, .watchlist-row { grid-template-columns: 2fr 1fr 1fr; }
+      .watchlist-head span:last-child, .watchlist-row .vol-cell { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    StockAI
+  </div>
+  <div class="search-wrap">
+    <input id="tickerInput" type="text" placeholder="AAPL, TSLA, NVDA..." value="AAPL" />
+    <button class="btn" onclick="loadStock()">▶ ค้นหา</button>
+  </div>
+</header>
+
+<main>
+  <div class="metrics-grid">
+    <div class="metric-card">
+      <div class="metric-label">ราคาปัจจุบัน</div>
+      <div class="metric-value" id="mPrice">$189.30</div>
+      <div class="metric-sub up" id="mChange">▲ +2.14 (+1.14%)</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Market Cap</div>
+      <div class="metric-value" id="mCap">$2.94T</div>
+      <div class="metric-sub" style="color:var(--muted)">Large Cap</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">P/E Ratio</div>
+      <div class="metric-value" id="mPE">31.2</div>
+      <div class="metric-sub" style="color:var(--muted)">Industry avg: 27</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">52-Week Range</div>
+      <div class="metric-value" id="m52" style="font-size:18px;">$164–$199</div>
+      <div class="metric-sub" style="color:var(--muted)">Low / High</div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-top">
+      <div class="stock-title" id="chartTitle">AAPL — Apple Inc.</div>
+      <div class="range-row">
+        <button class="btn-ghost" onclick="setRange('1W',this)">1W</button>
+        <button class="btn-ghost active" onclick="setRange('1M',this)">1M</button>
+        <button class="btn-ghost" onclick="setRange('3M',this)">3M</button>
+        <button class="btn-ghost" onclick="setRange('6M',this)">6M</button>
+        <button class="btn-ghost" onclick="setRange('1Y',this)">1Y</button>
+      </div>
+    </div>
+    <div class="chart-canvas-wrap">
+      <canvas id="priceChart" role="img" aria-label="Stock price chart"></canvas>
+    </div>
+  </div>
+
+  <div class="ai-card">
+    <div class="ai-heading">
+      ✦ AI วิเคราะห์หุ้น
+      <span class="ai-badge">Powered by Claude</span>
+    </div>
+    <div class="ai-input-row">
+      <input id="aiQ" type="text" placeholder="ถามอะไรก็ได้ เช่น 'วิเคราะห์แนวโน้ม' หรือ 'ควรซื้อไหม?'" />
+      <button class="btn" onclick="askAI()">วิเคราะห์ →</button>
+    </div>
+    <div class="ai-response" id="aiResp">กด "วิเคราะห์" เพื่อให้ AI ช่วยอ่านข้อมูลหุ้นตัวนี้ให้คุณ</div>
+  </div>
+
+  <div class="watchlist-card">
+    <div class="watchlist-head">
+      <span>หุ้น</span>
+      <span>ราคา</span>
+      <span>เปลี่ยนแปลง</span>
+      <span>Volume</span>
+    </div>
+    <div id="watchlistBody"></div>
+  </div>
+
+  <div class="disclaimer">
+    ⚠️ ข้อมูลในเว็บนี้เป็นข้อมูลสาธิตเท่านั้น ไม่ใช่ราคาหุ้นจริงแบบ real-time<br/>
+    ไม่ถือเป็นคำแนะนำการลงทุน กรุณาศึกษาข้อมูลเพิ่มเติมก่อนตัดสินใจลงทุน
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const stocks = {
+  AAPL:{ name:'Apple Inc.', sector:'Technology', price:189.30, change:2.14, pct:1.14, cap:'$2.94T', pe:31.2, lo:164, hi:199, vol:'62.4M' },
+  TSLA:{ name:'Tesla Inc.', sector:'EV / Auto', price:248.50, change:-4.20, pct:-1.66, cap:'$790B', pe:72.1, lo:138, hi:299, vol:'118.2M' },
+  NVDA:{ name:'NVIDIA Corp.', sector:'Semiconductors', price:875.40, change:18.90, pct:2.20, cap:'$2.16T', pe:65.4, lo:400, hi:974, vol:'44.1M' },
+  MSFT:{ name:'Microsoft Corp.', sector:'Technology', price:415.20, change:3.10, pct:0.75, cap:'$3.08T', pe:35.8, lo:310, hi:430, vol:'21.7M' },
+  META:{ name:'Meta Platforms', sector:'Social Media', price:525.60, change:-6.30, pct:-1.18, cap:'$1.33T', pe:26.7, lo:285, hi:590, vol:'18.9M' },
+  AMZN:{ name:'Amazon.com', sector:'E-Commerce', price:188.40, change:1.80, pct:0.96, cap:'$1.95T', pe:58.3, lo:118, hi:202, vol:'35.2M' },
+};
+
+let cur = 'AAPL', chart = null, curRange = '1M';
+const ranges = { '1W':7,'1M':30,'3M':90,'6M':180,'1Y':365 };
+
+function genPrices(base, n) {
+  const a = [base];
+  for(let i=1;i<n;i++) { const p=a[i-1]; a.push(Math.max(p+p*(Math.random()*0.04-0.015), base*0.6)); }
+  return a;
+}
+function genLabels(n) {
+  const out=[], now=new Date();
+  for(let i=n-1;i>=0;i--) {
+    const d=new Date(now); d.setDate(d.getDate()-i);
+    out.push(n<=7?d.toLocaleDateString('th-TH',{weekday:'short'}):d.getDate()+'/'+(d.getMonth()+1));
+  }
+  return out;
+}
+
+function drawChart(days) {
+  const s = stocks[cur];
+  const prices = genPrices(s.price, days);
+  const up = s.change >= 0;
+  const color = up ? '#00d4aa' : '#ff5e5e';
+  const fillColor = up ? 'rgba(0,212,170,0.06)' : 'rgba(255,94,94,0.06)';
+  if(chart) chart.destroy();
+  const ctx = document.getElementById('priceChart').getContext('2d');
+  chart = new Chart(ctx, {
+    type:'line',
+    data:{ labels:genLabels(days), datasets:[{ data:prices.map(p=>+p.toFixed(2)), borderColor:color, backgroundColor:fillColor, fill:true, pointRadius:0, tension:0.35, borderWidth:2 }] },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:c=>'$'+c.parsed.y.toFixed(2) }, backgroundColor:'#1a1a26', titleColor:'#7a7990', bodyColor:'#f0eff8', borderColor:'rgba(255,255,255,0.1)', borderWidth:1 } },
+      scales:{
+        x:{ grid:{display:false}, ticks:{ maxTicksLimit:6, color:'#7a7990', font:{size:11,family:'Space Mono'} } },
+        y:{ grid:{color:'rgba(255,255,255,0.04)'}, ticks:{ color:'#7a7990', font:{size:11,family:'Space Mono'}, callback:v=>'$'+v.toFixed(0) } }
+      }
+    }
+  });
+}
+
+function setRange(r, btn) {
+  curRange = r;
+  document.querySelectorAll('.btn-ghost').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  drawChart(ranges[r]);
+}
+
+function loadStock() {
+  const t = document.getElementById('tickerInput').value.trim().toUpperCase();
+  if(!stocks[t]) { document.getElementById('aiResp').textContent='ไม่พบ "'+t+'" ลองพิมพ์: AAPL, TSLA, NVDA, MSFT, META, AMZN'; return; }
+  cur = t;
+  const s = stocks[t];
+  const up = s.change >= 0;
+  document.getElementById('mPrice').textContent = '$'+s.price.toFixed(2);
+  document.getElementById('mChange').textContent = (up?'▲ +:▼ ').split(':')[up?0:1]+Math.abs(s.change).toFixed(2)+' ('+(up?'+':'')+s.pct.toFixed(2)+'%)';
+  document.getElementById('mChange').className = 'metric-sub '+(up?'up':'down');
+  document.getElementById('mCap').textContent = s.cap;
+  document.getElementById('mPE').textContent = s.pe;
+  document.getElementById('m52').textContent = '$'+s.lo+'–$'+s.hi;
+  document.getElementById('chartTitle').textContent = t+' — '+s.name;
+  document.getElementById('aiResp').textContent = 'กด "วิเคราะห์" เพื่อให้ AI อ่านข้อมูล '+t+' ให้คุณ';
+  document.getElementById('aiResp').className = 'ai-response';
+  drawChart(ranges[curRange]);
+}
+
+function renderWatchlist() {
+  const body = document.getElementById('watchlistBody');
+  body.innerHTML = '';
+  Object.entries(stocks).forEach(([t, s]) => {
+    const up = s.change >= 0;
+    const row = document.createElement('div');
+    row.className = 'watchlist-row';
+    row.innerHTML = `
+      <div><div class="ticker-tag">${t}</div><div class="sname">${s.name}</div></div>
+      <div class="price-cell">$${s.price.toFixed(2)}</div>
+      <div><span class="${up?'badge-up':'badge-down'}">${up?'▲ +':'▼ '}${Math.abs(s.pct).toFixed(2)}%</span></div>
+      <div class="vol-cell">${s.vol}</div>
+    `;
+    row.onclick = () => { document.getElementById('tickerInput').value = t; loadStock(); };
+    body.appendChild(row);
+  });
+}
+
+async function askAI() {
+  const q = document.getElementById('aiQ').value.trim() || 'วิเคราะห์ภาพรวมของหุ้นนี้';
+  const s = stocks[cur];
+  const el = document.getElementById('aiResp');
+  el.className = 'ai-response thinking';
+  el.textContent = '✦ AI กำลังวิเคราะห์...';
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system:'คุณคือนักวิเคราะห์การเงินมืออาชีพ ตอบภาษาไทย กระชับ ชัดเจน ไม่เกิน 5 ประโยค และเตือนท้ายเสมอว่านี่ไม่ใช่คำแนะนำการลงทุนจริง',
+        messages:[{ role:'user', content:`หุ้น ${cur} (${s.name}): ราคา $${s.price} (${s.pct>0?'+':''}${s.pct}%), Market Cap ${s.cap}, P/E ${s.pe}, 52W $${s.lo}-$${s.hi}, Volume ${s.vol}\n\nคำถาม: ${q}` }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content.map(b=>b.text||'').join('');
+    el.className = 'ai-response';
+    el.textContent = text;
+  } catch(e) {
+    el.className = 'ai-response';
+    el.textContent = '⚠️ เกิดข้อผิดพลาด: '+e.message;
+  }
+}
+
+document.getElementById('tickerInput').addEventListener('keydown', e => { if(e.key==='Enter') loadStock(); });
+document.getElementById('aiQ').addEventListener('keydown', e => { if(e.key==='Enter') askAI(); });
+
+renderWatchlist();
+drawChart(30);
+</script>
+</body>
+</html>
